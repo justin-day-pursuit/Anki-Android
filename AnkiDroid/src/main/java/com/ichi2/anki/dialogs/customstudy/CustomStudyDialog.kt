@@ -87,6 +87,7 @@ import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 import net.ankiweb.rsdroid.BackendException
 import timber.log.Timber
+import kotlin.math.abs
 
 /**
  * Implements custom studying either by:
@@ -422,6 +423,11 @@ class CustomStudyDialog :
             setAdapterAndSelection(cardStates, viewModel.selectedCardStateIndex)
         }
         binding.detailsEditText2.apply {
+            // cap the number of characters according to the option's valid range
+            // any pre-existing LengthFilter is dropped so exactly one cap applies
+            filters =
+                filters.filterNot { it is InputFilter.LengthFilter }.toTypedArray() +
+                InputFilter.LengthFilter(contextMenuOption.maxLength)
             setText(viewModel.userInputText ?: defaultValue)
             // Give EditText focus and show keyboard
             setSelectAllOnFocus(true)
@@ -433,7 +439,7 @@ class CustomStudyDialog :
             }
             if (contextMenuOption.showsDaySuffix) {
                 inputType = EditorInfo.TYPE_CLASS_NUMBER
-                filters += arrayOf(InputFilter.LengthFilter(5), NonLeadingZeroInputFilter)
+                filters += NonLeadingZeroInputFilter
                 setSuffixText(userInputValue ?: defaultValue.toInt())
             }
         }
@@ -864,6 +870,18 @@ class CustomStudyDialog :
 
         /** Limit to particular tags */
         STUDY_TAGS({ TR.customStudyStudyByCardStateOrTag() }, validRange = 1..Consts.DYN_MAX_SIZE),
+        ;
+
+        /**
+         * Maximum number of characters the input may hold, derived from [validRange]:
+         * the digit count of the largest magnitude bound, plus 1 for a minus sign if
+         * the range allows negatives. Used as an `InputFilter.LengthFilter` in the dialog.
+         */
+        val maxLength: Int
+            get() {
+                val digits = maxOf(abs(validRange.first), abs(validRange.last)).toString().length
+                return if (validRange.first < 0) digits + 1 else digits
+            }
     }
 
     @Parcelize
