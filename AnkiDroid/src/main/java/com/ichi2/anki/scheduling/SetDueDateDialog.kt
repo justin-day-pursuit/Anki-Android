@@ -59,6 +59,7 @@ import com.ichi2.utils.AndroidUiUtils
 import com.ichi2.utils.create
 import com.ichi2.utils.negativeButton
 import com.ichi2.utils.positiveButton
+import com.ichi2.utils.stripLeadingZerosOnInput
 import com.ichi2.utils.title
 import com.ichi2.utils.titleWithHelpIcon
 import dev.androidbroadcast.vbpd.viewBinding
@@ -323,6 +324,7 @@ class SetDueDateDialog : AnalyticsDialogFragment() {
             binding.setDueDateSingleDayInputLayout.apply {
                 editText!!.apply {
                     filters = arrayOf(InputFilter.LengthFilter(5))
+                    stripLeadingZerosOnInput()
 
                     viewModel.nextSingleDayDueDate?.let { value -> setText(value.toString()) }
                     doOnTextChanged { text, _, _, _ ->
@@ -389,6 +391,7 @@ class SetDueDateDialog : AnalyticsDialogFragment() {
             binding.dateRangeStartLayout.apply {
                 editText!!.apply {
                     filters = arrayOf(InputFilter.LengthFilter(5))
+                    stripLeadingZerosOnInput()
 
                     viewModel.dateRange.start?.let { start -> setText(start.toString()) }
                     doOnTextChanged { text, _, _, _ ->
@@ -407,6 +410,7 @@ class SetDueDateDialog : AnalyticsDialogFragment() {
             binding.dateRangeEndLayout.apply {
                 editText!!.apply {
                     filters = arrayOf(InputFilter.LengthFilter(5))
+                    stripLeadingZerosOnInput()
                     doOnTextChanged { text, _, _, _ ->
                         val value = text.toString().toIntOrNull()
                         viewModel.setNextDateRangeEnd(value)

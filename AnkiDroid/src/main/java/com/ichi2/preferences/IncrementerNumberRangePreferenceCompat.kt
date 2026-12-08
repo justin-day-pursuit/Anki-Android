@@ -12,9 +12,9 @@ import androidx.core.widget.doAfterTextChanged
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.databinding.DialogIncrementerPreferenceBinding
-import com.ichi2.utils.NonLeadingZeroInputFilter
 import com.ichi2.utils.moveCursorToEnd
 import com.ichi2.utils.positiveButton
+import com.ichi2.utils.stripLeadingZerosOnInput
 
 /** Marker class to be used in preferences */
 class IncrementerNumberRangePreferenceCompat :
@@ -58,7 +58,8 @@ class IncrementerNumberRangePreferenceCompat :
                     // This should not be possible but just in case, recover with a valid minimum from superclass
                     numberRangePreference.min
                 }
-            editText.filters += NonLeadingZeroInputFilter
+            // strip leading zeros before the validation listener below is registered
+            editText.stripLeadingZerosOnInput()
             // Validate the final value, not individual character changes
             editText.doAfterTextChanged { updateButtonState() }
 

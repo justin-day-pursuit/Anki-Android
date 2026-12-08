@@ -17,7 +17,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog.ContextMenuOption
+import com.ichi2.anki.libanki.CardType
 import com.ichi2.anki.libanki.Consts
+import com.ichi2.anki.libanki.QueueType
 import com.ichi2.anki.utils.ext.showDialogFragment
 import com.ichi2.testutils.EmptyAnkiActivity
 import com.ichi2.testutils.uninitializeField
@@ -29,6 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.max
@@ -138,7 +141,7 @@ class ContextMenuOptionMaxLengthTest : RobolectricTest() {
     }
 
     @Test
-    fun `'review ahead' and 'preview new cards' inputs are capped at 5 digits`() {
+    fun `'review ahead' and 'preview new cards' inputs are capped at 5 digits and strip a leading zero`() {
         addBasicNote()
         for (option in listOf(ContextMenuOption.STUDY_AHEAD, ContextMenuOption.STUDY_PREVIEW)) {
             withSubDialog(option) {
@@ -150,8 +153,87 @@ class ContextMenuOptionMaxLengthTest : RobolectricTest() {
 
                 onSubscreenEditText().perform(replaceText("0"))
                 editText.append("5")
-                assertThat("${option.name} leading zero filter", editText.text.toString(), equalTo("0"))
+                assertThat("${option.name} leading zero stripped", editText.text.toString(), equalTo("5"))
             }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `'review ahead' strips a leading zero, updates the suffix and validates`() {
+        // Card due tomorrow matches 'review ahead by 5 days'
+        addBasicNote().firstCard().update {
+            queue = QueueType.Rev
+            type = CardType.Rev
+            due = col.sched.today + 1
+        }
+        withSubDialog(ContextMenuOption.STUDY_AHEAD) { dialog ->
+            val editText = binding.detailsEditText2
+            assertLengthFilter(editText.filters, 5)
+            assertEquals(1, editText.filters.size, "only the LengthFilter is set")
+
+            onSubscreenEditText().perform(replaceText("0"))
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse(dialog.positiveButton.isEnabled)
+
+            editText.append("5")
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals("5", editText.text.toString())
+            assertEquals("days", binding.detailsEditText2Layout.suffixText.toString())
+            assertTrue(dialog.positiveButton.isEnabled)
+
+            onSubscreenEditText().perform(replaceText("123456"))
+            assertEquals("12345", editText.text.toString())
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en")
+    fun `'preview new cards' strips a leading zero and validates`() {
+        addBasicNote()
+        withSubDialog(ContextMenuOption.STUDY_PREVIEW) { dialog ->
+            val editText = binding.detailsEditText2
+            assertLengthFilter(editText.filters, 5)
+            assertEquals(1, editText.filters.size, "only the LengthFilter is set")
+
+            onSubscreenEditText().perform(replaceText("0"))
+            editText.append("7")
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertEquals("7", editText.text.toString())
+            assertEquals("days", binding.detailsEditText2Layout.suffixText.toString())
+            assertTrue(dialog.positiveButton.isEnabled)
+        }
+    }
+
+    @Test
+    fun `extend limits and other options strip leading zeros`() {
+        addBasicNote()
+        withSubDialog(ContextMenuOption.EXTEND_NEW) {
+            val editText = binding.detailsEditText2
+
+            onSubscreenEditText().perform(replaceText("012"))
+            assertEquals("12", editText.text.toString())
+
+            onSubscreenEditText().perform(replaceText("-012"))
+            assertEquals("-12", editText.text.toString())
+
+            onSubscreenEditText().perform(replaceText("00"))
+            assertEquals("0", editText.text.toString())
+        }
+
+        // Verify the remaining CustomStudyDialog options also strip leading zeros.
+        withSubDialog(ContextMenuOption.EXTEND_REV) {
+            onSubscreenEditText().perform(replaceText("-012"))
+            assertEquals("-12", binding.detailsEditText2.text.toString())
+        }
+        withSubDialog(ContextMenuOption.STUDY_FORGOT) {
+            onSubscreenEditText().perform(replaceText("05"))
+            assertEquals("5", binding.detailsEditText2.text.toString())
+        }
+        withSubDialog(ContextMenuOption.STUDY_TAGS) {
+            onSubscreenEditText().perform(replaceText("05"))
+            assertEquals("5", binding.detailsEditText2.text.toString())
         }
     }
 

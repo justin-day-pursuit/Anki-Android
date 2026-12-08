@@ -73,12 +73,12 @@ import com.ichi2.anki.utils.ext.dismissAllDialogFragments
 import com.ichi2.anki.utils.ext.getIntOrNull
 import com.ichi2.anki.utils.ext.showDialogFragment
 import com.ichi2.anki.withProgress
-import com.ichi2.utils.NonLeadingZeroInputFilter
 import com.ichi2.utils.coMeasureTime
 import com.ichi2.utils.customView
 import com.ichi2.utils.moveCursorToEnd
 import com.ichi2.utils.negativeButton
 import com.ichi2.utils.positiveButton
+import com.ichi2.utils.stripLeadingZerosOnInput
 import com.ichi2.utils.textAsIntOrNull
 import com.ichi2.utils.title
 import kotlinx.coroutines.Deferred
@@ -428,6 +428,8 @@ class CustomStudyDialog :
             filters =
                 filters.filterNot { it is InputFilter.LengthFilter }.toTypedArray() +
                 InputFilter.LengthFilter(contextMenuOption.maxLength)
+            // strip redundant leading zeros; attached before the text listeners registered below
+            stripLeadingZerosOnInput()
             setText(viewModel.userInputText ?: defaultValue)
             // Give EditText focus and show keyboard
             setSelectAllOnFocus(true)
@@ -439,7 +441,6 @@ class CustomStudyDialog :
             }
             if (contextMenuOption.showsDaySuffix) {
                 inputType = EditorInfo.TYPE_CLASS_NUMBER
-                filters += NonLeadingZeroInputFilter
                 setSuffixText(userInputValue ?: defaultValue.toInt())
             }
         }

@@ -45,6 +45,7 @@ import com.ichi2.utils.configureIconsDirection
 import com.ichi2.utils.message
 import com.ichi2.utils.positiveButton
 import com.ichi2.utils.show
+import com.ichi2.utils.stripLeadingZerosOnInput
 import com.ichi2.utils.title
 import dev.androidbroadcast.vbpd.viewBinding
 import java.util.Locale.getDefault
@@ -104,6 +105,9 @@ class FilteredDeckOptionsFragment : Fragment(R.layout.fragment_filtered_deck_opt
         // backend allows at most 5 digits
         binding.filterLimitInput.filters = arrayOf(InputFilter.LengthFilter(5))
         binding.secondFilterLimitInput.filters = arrayOf(InputFilter.LengthFilter(5))
+        // strip redundant leading zeros; attached here, before bindListeners() registers text listeners
+        binding.filterLimitInput.stripLeadingZerosOnInput()
+        binding.secondFilterLimitInput.stripLeadingZerosOnInput()
         bindLabels()
         requireActivity().onBackPressedDispatcher.addCallback(
             viewLifecycleOwner,
