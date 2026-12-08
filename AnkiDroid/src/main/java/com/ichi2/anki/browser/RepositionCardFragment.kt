@@ -20,6 +20,7 @@ import com.ichi2.utils.create
 import com.ichi2.utils.customView
 import com.ichi2.utils.negativeButton
 import com.ichi2.utils.positiveButton
+import com.ichi2.utils.stripLeadingZerosOnInput
 import com.ichi2.utils.textAsIntOrNull
 import com.ichi2.utils.title
 
@@ -52,6 +53,9 @@ class RepositionCardFragment : DialogFragment() {
         // restricted to match upstream behavior and prevent unrealistic inputs.
         binding.startInputEditText.filters = arrayOf(InputFilter.LengthFilter(6))
         binding.stepInputEditText.filters = arrayOf(InputFilter.LengthFilter(4))
+        // strip redundant leading zeros; attached before the validation listeners in setOnShowListener
+        binding.startInputEditText.stripLeadingZerosOnInput()
+        binding.stepInputEditText.stripLeadingZerosOnInput()
 
         binding.randomizeOrderCheck.apply {
             text = TR.browsingRandomizeOrder()

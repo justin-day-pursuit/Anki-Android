@@ -151,6 +151,48 @@ class SetDueDateDialogTest : RobolectricTest() {
         }
 
     @Test
+    fun `numeric inputs strip leading zeros and update validation`() =
+        testDialog {
+            selectTab(0)
+            singleDayText.setText("05")
+            advanceRobolectricLooper()
+            assertThat(singleDayText.text.toString(), equalTo("5"))
+            assertThat(viewModel.nextSingleDayDueDate, equalTo(5))
+            assertThat(positiveButtonIsEnabled, equalTo(true))
+            assertThat(viewModel.calculateDaysParameter(), equalTo(SetDueDateDays("5")))
+
+            singleDayText.setText("0")
+            singleDayText.append("5")
+            advanceRobolectricLooper()
+            assertThat(singleDayText.text.toString(), equalTo("5"))
+            assertThat(viewModel.nextSingleDayDueDate, equalTo(5))
+
+            singleDayText.setText("00")
+            advanceRobolectricLooper()
+            assertThat(singleDayText.text.toString(), equalTo("0"))
+            assertThat(viewModel.nextSingleDayDueDate, equalTo(0))
+            assertThat(positiveButtonIsEnabled, equalTo(true))
+
+            // Verify both date-range numeric inputs strip leading zeros and reflect updated values.
+            selectTab(1)
+            dateRangeStart.setText("05")
+            dateRangeEnd.setText("09")
+            advanceRobolectricLooper()
+            assertThat(dateRangeStart.text.toString(), equalTo("5"))
+            assertThat(dateRangeEnd.text.toString(), equalTo("9"))
+            assertThat(viewModel.dateRange.start, equalTo(5))
+            assertThat(viewModel.dateRange.end, equalTo(9))
+            assertThat(positiveButtonIsEnabled, equalTo(true))
+            assertThat(viewModel.calculateDaysParameter(), equalTo(SetDueDateDays("5-9")))
+
+            dateRangeEnd.setText("0")
+            dateRangeEnd.append("7")
+            advanceRobolectricLooper()
+            assertThat(dateRangeEnd.text.toString(), equalTo("7"))
+            assertThat(viewModel.dateRange.end, equalTo(7))
+        }
+
+    @Test
     fun `card ids are readable after recreation`() =
         runTest {
             val cardIds = List(2) { addBasicNote().firstCard().id }
